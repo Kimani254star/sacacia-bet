@@ -83,3 +83,19 @@ body.acx-stock .acx-side nav{display:flex!important;flex-direction:column!import
 body.acx-stock .acx-side .nav{flex:none!important;height:auto!important;min-height:0!important;margin:0!important;line-height:1.3}
 body.acx-stock .acx-side .sf{flex:none}
 body.acx-stock .acx-side{z-index:100001}body.acx-stock .acx-scrim{z-index:100000}
+
+/* ---- home launcher tiles ---- */
+body.acx-stock .acx-launch{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;max-width:680px;margin:0 auto}
+body.acx-stock .acx-launch button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--s-card);color:var(--s-ink);border:1px solid var(--s-line);border-radius:14px;padding:16px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
+body.acx-stock .acx-launch button span{font-size:26px;line-height:1}
+body.acx-stock .acx-launch button:active{background:var(--pri);color:#fff}
+@media (max-width:430px){#paperTrade svg.sp{display:none}#paperTrade .pt-p{min-width:78px}#paperTrade .pt-b{padding:9px 11px}}
+
+body.acx-stock .promo-card button,body.acx-stock .promo-card .btn,body.acx-stock .promo-card a.btn{background:var(--pri)!important;color:#fff!important}
+
+/* ---- order sheets ---- */
+body.acx-stock .ride-modal-overlay{align-items:flex-end!important;padding:0!important}
+body.acx-stock .ride-modal{width:100%!important;max-width:480px!important;padding:18px!important;border-radius:18px 18px 0 0!important;margin:0 auto}
+body.acx-stock .ride-confirm-btn{background:var(--pri)!important;color:#fff!important}
+body.acx-stock .ride-cancel-btn{background:var(--s-bg)!important;color:var(--s-ink)!important;border:1px solid var(--s-line)!important}
+body.acx-stock .ride-type-option{border:1px solid var(--s-line)!important;border-radius:12px!important;background:var(--s-card)!important;color:var(--s-ink)!important}

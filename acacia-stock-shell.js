@@ -52,6 +52,20 @@
   function open() { render(); side.classList.add('open'); scrim.classList.add('on'); }
   function close() { side.classList.remove('open'); scrim.classList.remove('on'); }
 
+  function launcher() {
+    var tiles, host, before;
+    if (APP === 'rides') {
+      host = $('mainWebsite'); if (!host) return; before = host.firstElementChild;
+      tiles = [['\uD83D\uDE97', 'Book a ride', "var b=document.querySelector('.booking-card');if(b)b.scrollIntoView({behavior:'smooth'})"], ['\uD83C\uDF54', 'Order food', "openAuth('login')"], ['\uD83D\uDCE6', 'Send parcel', "openAuth('login')"], ['\uD83C\uDFCD', 'Drive with us', "openAuth('register','driver')"]];
+    } else {
+      var page = location.pathname.split('/').pop() || 'index.html'; if (page !== 'index.html') return;
+      var first = document.querySelector('.hero, main, section'); if (!first) return; before = first; while (before.parentElement && before.parentElement !== document.body) before = before.parentElement; host = document.body;
+      tiles = [['\uD83C\uDFAE', 'Games', "location.href='games.html'"], ['\uD83D\uDCB9', 'Demo trading', "location.href='trading-markets.html'"], ['\uD83D\uDCC8', 'Markets', "location.href='markets.html'"], ['\uD83D\uDC5B', 'Wallet', "location.href='wallet.html'"]];
+    }
+    var d = document.createElement('div'); d.className = 'acx-launch';
+    d.innerHTML = tiles.map(function (t) { return '<button type="button" onclick="' + t[2].replace(/"/g, '&quot;') + '"><span>' + t[0] + '</span>' + t[1] + '</button>'; }).join('');
+    host.insertBefore(d, before);
+  }
   function build() {
     document.body.classList.add('acx-stock');
     top = document.createElement('div'); top.className = 'acx-top';
@@ -70,6 +84,7 @@
       else if (APP === 'rides') { if (a === 'login') window.openAuth && openAuth('login'); else if (a === 'signup') window.openAuth && openAuth('register'); else if (a === 'logout') window.logout && logout(); }
       else { var id = a === 'login' ? 'loginBtn' : a === 'signup' ? 'signupBtn' : 'logoutBtn'; var el = $(id); if (el) el.click(); }
     });
+    launcher();
     render();
     setInterval(function () { var sub = $('acxSub'); if (sub) sub.textContent = title(); if (!side.classList.contains('open')) collect(); }, 800);
   }

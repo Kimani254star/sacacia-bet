@@ -14,7 +14,7 @@
       if (n && !n.querySelector('.feed-unavailable')) { n.replaceChildren(empty('Live sports and market feed is not connected. No sample data is being shown.')); }
     });
     document.querySelectorAll('#accountName').forEach(n => { const m = document.getElementById('accountMenu'); if (!m || m.style.display === 'none') n.textContent = 'Guest'; });
-    if (!document.body.classList.contains('page-games')) document.querySelectorAll('.demo-banner').forEach(n => n.textContent = 'LIVE DATA NOT CONNECTED — sample fixtures and simulated prices are disabled.');
+    if (document.body.className.indexOf('page-trading') >= 0) document.querySelectorAll('.demo-banner').forEach(n => n.textContent = 'DEMO TRADING — virtual money and simulated prices, not live. No real orders.'); else if (!document.body.classList.contains('page-games')) document.querySelectorAll('.demo-banner').forEach(n => n.textContent = 'LIVE DATA NOT CONNECTED — sample fixtures and simulated prices are disabled.');
     document.querySelectorAll('.wallet-balance, #walletBalance, #availableBalance').forEach(n => n.textContent = 'KES 0.00');
     /* Spin & Win and Aviator are shown as labelled demo games (cosmetic, no real money), so they are no longer removed here. */
     document.querySelectorAll('button').forEach(btn => {
