@@ -1,5 +1,5 @@
 /* Acacia Bet - demo (paper) trading. Virtual money only: no real orders, no real funds.
-   Prices start from the 22 Aug 2026 snapshot and move with simulated ticks, so they are NOT live. */
+   Prices: Bitcoin (Coinbase) and gold (gold-api.com) are live, forex is the latest daily rate (open.er-api.com), oil is a reference price. */
 (function () {
   'use strict';
   var root = document.getElementById('paperTrade'); if (!root) return;
@@ -18,7 +18,21 @@
   var KEY = 'acb_paper_v1_' + user;
   var S = { balance: START, positions: [], history: [], seq: 1 };
   try { var raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw && typeof raw.balance === 'number') S = raw; } catch (e) {}
-  var group = 'All', live = true, ticket = null;
+  var group = 'All', live = false, ticket = null;
+  var src = {}; /* id -> { kind: 'live' | 'daily', ref: number } once a real price has arrived */
+  function setLive(id, price, kind, ref) { if (!(price > 0)) return; var s0 = src[id]; src[id] = { kind: kind, ref: (ref > 0 ? ref : (s0 && s0.ref) || price) }; px[id] = price; var h = hist[id]; h.push(price); if (h.length > 120) h.shift(); }
+  function getJson(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function fastFeeds() {
+    getJson('https://api.exchange.coinbase.com/products/BTC-USD/stats').then(function (d) { setLive('BTCUSD', parseFloat(d.last), 'live', parseFloat(d.open)); }).catch(function () {});
+    getJson('https://api.gold-api.com/price/XAU').then(function (d) { setLive('XAUUSD', parseFloat(d.price), 'live'); }).catch(function () {});
+  }
+  function slowFeeds() {
+    getJson('https://open.er-api.com/v6/latest/USD').then(function (d) {
+      var r = d.rates || {}; if (r.EUR) setLive('EURUSD', 1 / r.EUR, 'daily'); if (r.GBP) setLive('GBPUSD', 1 / r.GBP, 'daily'); if (r.KES) setLive('USDKES', r.KES, 'daily');
+    }).catch(function () {});
+  }
+  function badge(id) { var k = src[id] && src[id].kind; return k === 'live' ? 'Live' : k === 'daily' ? 'Daily rate' : 'Reference'; }
+  function refOf(i) { return (src[i.id] && src[i.id].ref) || i.base; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function byId(id) { return INSTR.filter(function (i) { return i.id === id; })[0]; }
   function bid(i) { return px[i.id] * (1 - i.sp / 2); }
@@ -63,18 +77,18 @@
   function render() {
     var open = S.positions.reduce(function (a, p) { return a + pnl(p); }, 0), used = S.positions.reduce(function (a, p) { return a + p.stake; }, 0);
     var equity = S.balance + used + open;
-    var html = '<div class="pt-note"><b>Demo trading.</b> Virtual money only: no real orders or funds. Prices start from the 22 Aug 2026 snapshot and move with simulated ticks. They are not live prices.</div>' +
+    var html = '<div class="pt-note"><b>Demo trading.</b> Virtual money only: no real orders or funds. Bitcoin and gold prices are live, forex uses the latest daily rate, and oil is a reference price.</div>' +
       '<div class="pt-card"><h2>Demo account</h2><div class="pt-stats"><div><span>Available</span><b>' + usd(S.balance) + '</b></div><div><span>Equity</span><b>' + usd(equity) + '</b></div>' +
       '<div><span>Open profit / loss</span><b class="' + (open >= 0 ? 'up' : 'down') + '">' + usd(open) + '</b></div><div><span>In open trades</span><b>' + usd(used) + '</b></div></div>' +
       '<button class="pt-b sec" data-a="reset" style="margin-top:12px">Reset demo account</button></div>' +
-      '<label class="pt-live" data-a="live"><span class="pt-sw' + (live ? ' on' : '') + '"></span>Simulated price ticks: ' + (live ? 'on' : 'off') + '</label>' +
+      '<label class="pt-live" data-a="live"><span class="pt-sw' + (live ? ' on' : '') + '"></span>Move reference prices (oil): ' + (live ? 'on' : 'off') + '</label>' +
       '<div class="pt-tabs">' + GROUPS.map(function (g) { return '<button data-g="' + g + '" class="' + (g === group ? 'on' : '') + '">' + g + '</button>'; }).join('') + '</div>' +
       '<div class="pt-card"><h2>Instruments</h2>' + INSTR.filter(function (i) { return group === 'All' || i.grp === group; }).map(function (i) {
-        var ch = (px[i.id] / i.base - 1) * 100;
+        var ch = (px[i.id] / refOf(i) - 1) * 100;
         return '<div class="pt-row"><div class="pt-n"><b>' + esc(i.name) + '</b><span>' + esc(i.sub) + '</span></div>' + spark(i.id) +
-          '<div class="pt-p"><b>' + fmt(px[i.id], i.dp) + '</b><small class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%</small></div>' +
+          '<div class="pt-p"><b>' + fmt(px[i.id], i.dp) + '</b><small class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%</small><small style="color:var(--m)">' + badge(i.id) + '</small></div>' +
           '<div style="display:flex;gap:6px"><button class="pt-b buy" data-t="buy" data-i="' + i.id + '">Buy</button><button class="pt-b sell" data-t="sell" data-i="' + i.id + '">Sell</button></div></div>';
-      }).join('') + '<p style="font-size:12px;color:var(--m);margin:10px 0 0">Change is measured from the snapshot price. Buy uses the ask, sell uses the bid (the spread is built in).</p></div>' +
+      }).join('') + '<p style="font-size:12px;color:var(--m);margin:10px 0 0">Change is measured from the reference price (24h open for Bitcoin, first price seen this session for the rest). Buy uses the ask, sell uses the bid (the spread is built in).</p></div>' +
       '<div class="pt-card"><h2>Open positions <span style="font-weight:400">(' + S.positions.length + ')</span></h2>' + (S.positions.length ? S.positions.map(function (p) {
         var i = byId(p.id), v = pnl(p), now = p.side === 'buy' ? bid(i) : ask(i);
         return '<div class="pt-row"><div class="pt-n"><b>' + (p.side === 'buy' ? 'Buy ' : 'Sell ') + esc(i.name) + '</b><span>' + usd(p.stake) + ' at ' + fmt(p.entry, i.dp) + ' · now ' + fmt(now, i.dp) + (p.sl ? ' · SL ' + p.sl + '%' : '') + (p.tp ? ' · TP ' + p.tp + '%' : '') + '</span></div>' +
@@ -107,8 +121,8 @@
   }
   function tick() {
     INSTR.forEach(function (i) {
-      if (live) { var r = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6 * i.vol; px[i.id] = Math.max(px[i.id] * (1 + r), i.base * 0.2); }
-      var h = hist[i.id]; h.push(px[i.id]); if (h.length > 120) h.shift();
+      if (!src[i.id] && live) { var r = (Math.random() + Math.random() + Math.random() - 1.5) * 1.6 * i.vol; px[i.id] = Math.max(px[i.id] * (1 + r), i.base * 0.2); }
+      if (!src[i.id]) { var h = hist[i.id]; h.push(px[i.id]); if (h.length > 120) h.shift(); }
     });
     S.positions.slice().forEach(function (p) {
       var v = pnl(p);
@@ -136,5 +150,6 @@
     }
   });
   function $(id) { return document.getElementById(id); }
+  fastFeeds(); slowFeeds(); setInterval(fastFeeds, 15000); setInterval(slowFeeds, 10 * 60 * 1000);
   render(); setInterval(tick, 1500);
 })();

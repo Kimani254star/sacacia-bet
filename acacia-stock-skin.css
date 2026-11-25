@@ -99,3 +99,9 @@ body.acx-stock .ride-modal{width:100%!important;max-width:480px!important;paddin
 body.acx-stock .ride-confirm-btn{background:var(--pri)!important;color:#fff!important}
 body.acx-stock .ride-cancel-btn{background:var(--s-bg)!important;color:var(--s-ink)!important;border:1px solid var(--s-line)!important}
 body.acx-stock .ride-type-option{border:1px solid var(--s-line)!important;border-radius:12px!important;background:var(--s-card)!important;color:var(--s-ink)!important}
+
+/* live scores section */
+body.acx-stock .flashscore-feed-section{padding:14px 14px 0!important;max-width:680px;margin:0 auto}
+body.acx-stock .flashscore-feed-section h2{font-size:14px!important;margin:0 0 6px;color:var(--s-mute)!important;text-transform:uppercase;letter-spacing:.04em}
+body.acx-stock .flashscore-feed-section .fs-wrap{padding:0}
+body.acx-stock .fs-st{white-space:nowrap}

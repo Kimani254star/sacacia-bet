@@ -52,7 +52,12 @@
   </div>
 </header>
 
-<section id="live">
+<section class="flashscore-feed-section" aria-live="polite">
+  <h2>Live fixtures &amp; scores</h2>
+  <p data-flashscore-status>Loading live scores…</p>
+  <div data-flashscore-events></div>
+</section>
+<section id="live" style="display:none">
   <div class="wrap">
     <div class="section-head">
       <h2>Live &amp; recent scores</h2>
@@ -113,7 +118,7 @@
     </div>
   </div>
 </section>
-<section id="markets">
+<section id="markets" style="display:none">
   <div class="wrap">
     <div class="section-head">
       <h2>Today's markets</h2>
@@ -298,11 +303,7 @@
   <script type="module" src="supabase-auth.js"></script>
 <script src="pwa-register.js" defer></script>
 
-<section class="flashscore-feed-section" aria-live="polite">
-  <h2>Sports fixtures &amp; results</h2>
-  <p data-flashscore-status>Connecting to Flashscore-sourced data…</p>
-  <div data-flashscore-events></div>
-</section>
+
 <script src="flashscore-config.js"></script>
 <script src="flashscore-feed.js"></script>
 <script src="production-data-guard.js"></script>
