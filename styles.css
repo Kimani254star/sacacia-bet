@@ -1,0 +1,39 @@
+:root {
+  --app-font: 'Cambria', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  font-family: var(--app-font);
+  overflow-x: hidden;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+
+@keyframes pulse-live {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.18); }
+}
+.animate-live-dot { animation: pulse-live 1.25s ease-in-out infinite; }
+
+@keyframes flash-up {
+  0% { background-color: rgba(16, 185, 129, 0.42); border-color: rgba(16, 185, 129, 0.9); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-down {
+  0% { background-color: rgba(239, 68, 68, 0.42); border-color: rgba(239, 68, 68, 0.9); }
+  100% { background-color: transparent; }
+}
+.odds-flash-up { animation: flash-up 0.95s ease-out; }
+.odds-flash-down { animation: flash-down 0.95s ease-out; }
+
+@keyframes toast-in {
+  from { transform: translateY(16px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.toast-enter { animation: toast-in 0.25s ease-out forwards; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.tabular-nums { font-variant-numeric: tabular-nums; }

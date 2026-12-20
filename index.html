@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acacia Bet — Sportsbook, Aviator, Jackpots & Analytics</title>
+  <!-- Installable app (PWA) -->
+  <meta name="theme-color" content="#172554" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Acacia Bet" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts (Web fonts for A–Y selector) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lato:wght@400;700;900&family=Merriweather:wght@400;700;900&family=Montserrat:wght@400;600;700;900&family=Noto+Sans:wght@400;600;700&family=Noto+Serif:wght@400;700&family=Nunito:wght@400;600;700;800&family=Open+Sans:wght@400;600;700&family=Playfair+Display:wght@400;700;900&family=Poppins:wght@400;600;700;800&family=Quicksand:wght@400;600;700&family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['var(--app-font, Cambria)', 'Georgia', 'serif'],
+          },
+          colors: {
+            brand: {
+              emerald: '#10b981',
+              green: '#16a34a',
+              blue: '#2563eb',
+              amber: '#f59e0b',
+              navy: '#080c14',
+              panel: '#0f1623',
+              surface: '#162032',
+              border: '#233148'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#080c14] dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0f1623]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#233148] shadow-sm">
+    <div class="h-full px-3 sm:px-4 flex items-center justify-between gap-2 max-w-[1920px] mx-auto">
+      <!-- Left: Sidebar Toggle + Logo -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="Toggle Navigation" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-[#162032] text-slate-600 dark:text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <button onclick="switchView('sportsbook')" class="flex items-center gap-2 focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-blue-500 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-blue-600/25">
+            <!-- Sleek SVG Acacia Tree Logo Mark -->
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 14C7 9.5 11.2 7 16 7C20.8 7 25 9.5 27 14C22.5 13 19.5 13.5 16 14C12.5 13.5 9.5 13 5 14Z" fill="currentColor"/>
+              <path d="M16 14V25M16 19L11.5 14.5M16 19L20.5 14.5M11 25H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="text-left leading-none">
+            <div class="font-black text-base sm:text-lg tracking-tight flex items-center gap-1.5">
+              <span>Acacia<span class="text-blue-600 dark:text-blue-400"> Bet</span></span>
+              <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">KE</span>
+            </div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">Sportsbook & Gaming • 18+</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Center: Live Status Strip (Desktop) -->
+      <div class="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-2xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs">
+        <span class="flex items-center gap-1.5 font-bold text-red-500">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>
+          <span id="topLiveCount">4</span> Live Events
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="text-slate-600 dark:text-slate-300 font-medium">Mega Jackpot: <strong class="text-amber-500">KES 204.5M</strong></span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="text-slate-600 dark:text-slate-300 font-medium">FX: <strong id="topFxRate" class="text-emerald-500">1 USD = 129.40 KES</strong></span>
+      </div>
+
+      <!-- Right: Multi-Currency Wallet + Deposit + Bell + Theme + Avatar -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Quick Trading Shortcut -->
+        <button onclick="switchView('trading')" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-xs font-black transition">
+          <span>📈</span>
+          <span>Trading</span>
+        </button>
+
+        <!-- Multi-Currency Wallet Switcher -->
+        <div class="flex items-center bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] rounded-xl pl-2 pr-1 py-1 gap-1.5 sm:gap-2">
+          <select id="currencySelector" onchange="changeCurrency(this.value)" title="Switch Wallet Currency" class="bg-transparent text-xs font-extrabold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer pr-1">
+            <option value="KES" class="dark:bg-[#0f1623]">🇰🇪 KES</option>
+            <option value="USD" class="dark:bg-[#0f1623]">🇺🇸 USD</option>
+            <option value="EUR" class="dark:bg-[#0f1623]">🇪🇺 EUR</option>
+            <option value="GBP" class="dark:bg-[#0f1623]">🇬🇧 GBP</option>
+          </select>
+          <div class="h-6 w-px bg-slate-300 dark:bg-[#233148] hidden sm:block"></div>
+          <div class="leading-tight hidden sm:block">
+            <div class="text-[9px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">Wallet</div>
+            <div id="headerBalance" class="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400 tabular-nums">KES 12,500.00</div>
+          </div>
+          <button onclick="openMpesaModal('deposit')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition shadow-sm shadow-emerald-600/30">
+            Deposit
+          </button>
+        </div>
+
+        <!-- Notifications Bell -->
+        <div class="relative">
+          <button id="notifBtn" onclick="toggleNotifications()" title="Notifications" class="relative p-2 rounded-xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] hover:border-emerald-500/50 transition">
+            <svg class="w-4 h-4 text-slate-700 dark:text-slate-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+          </button>
+          <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] shadow-2xl p-3 z-50">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-[#233148]">
+              <span class="font-bold text-xs">Notifications</span>
+              <button onclick="clearNotifications()" class="text-[10px] font-semibold text-emerald-500 hover:underline">Mark all read</button>
+            </div>
+            <div id="notifList" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Install App (shown only when the browser allows installing) -->
+        <button data-install-btn onclick="installAcaciaApp()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 text-blue-600 dark:text-blue-400 text-xs font-black transition sm:flex">
+          <span>⬇</span><span>Install</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="cycleTheme()" title="Switch Theme (Dark / Light / System)" class="p-2 rounded-xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] hover:border-emerald-500/50 transition text-sm">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- Account / Login Button -->
+        <button id="authHeaderBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-sm shrink-0">
+          Login
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div class="flex-1 flex relative max-w-[1920px] w-full mx-auto pt-16">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" onclick="closeMobileSidebar()" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- LEFT COLLAPSIBLE SIDEBAR -->
+    <aside id="leftSidebar" class="fixed top-0 lg:top-16 left-0 z-40 lg:z-20 h-screen lg:h-[calc(100vh-4rem)] w-60 shrink-0 bg-white dark:bg-[#0f1623] border-r border-slate-200 dark:border-[#233148] transform -translate-x-full lg:translate-x-0 transition-all duration-200 ease-out overflow-y-auto p-3 flex flex-col gap-3">
+      <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-200 dark:border-[#233148]">
+        <span class="font-black text-sm">BetPulse Navigation</span>
+        <button onclick="closeMobileSidebar()" class="p-1.5 rounded-lg bg-slate-100 dark:bg-[#162032]">✕</button>
+      </div>
+
+      <!-- Mobile Balance Pill -->
+      <div class="sm:hidden p-3 rounded-2xl bg-emerald-600/10 border border-emerald-500/30">
+        <div class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Wallet Balance</div>
+        <div id="mobileSidebarBalance" class="font-black text-base text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">KES 12,500.00</div>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav id="sidebarNav" class="space-y-1"></nav>
+
+      <!-- Divider -->
+      <div class="border-t border-slate-200 dark:border-[#233148] my-1"></div>
+
+      <!-- Quick Responsible Gambling Monitor -->
+      <div class="sidebar-label rounded-2xl p-3 bg-slate-50 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <span>Daily Limit</span>
+          <span id="dailyLimitPct" class="text-emerald-500">12%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#080c14] overflow-hidden">
+          <div id="dailyLimitBar" class="h-full bg-gradient-to-r from-emerald-500 to-blue-500 rounded-full transition-all" style="width: 12%"></div>
+        </div>
+        <div id="dailyLimitText" class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">KES 1,200 / 10,000 today</div>
+      </div>
+
+      <!-- M-Pesa Promo Card -->
+      <div class="sidebar-label mt-auto rounded-2xl p-3.5 bg-gradient-to-br from-emerald-600 to-blue-700 text-white shadow-md">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-100">M-Pesa Paybill 290290</div>
+        <div class="font-extrabold text-sm mt-0.5">Instant Payouts</div>
+        <div class="text-[11px] text-white/85 mt-1">Deposit & withdraw 24/7 via Safaricom Daraja STK Push.</div>
+        <button onclick="openMpesaModal('withdraw')" class="mt-2.5 w-full py-1.5 rounded-xl bg-white text-emerald-800 font-extrabold text-xs hover:bg-emerald-50 transition">
+          Withdraw Now
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER CONTENT AREA -->
+    <main class="flex-1 min-w-0 lg:ml-60 p-3 sm:p-4 lg:p-5 pb-24 lg:pb-8">
+      <div id="mainContent"></div>
+    </main>
+
+    <!-- RIGHT STICKY BET SLIP (DESKTOP) -->
+    <aside class="hidden lg:flex flex-col w-80 xl:w-[350px] shrink-0 sticky top-16 h-[calc(100vh-4rem)] bg-white dark:bg-[#0f1623] border-l border-slate-200 dark:border-[#233148]">
+      <div id="desktopBetSlipContainer" class="flex flex-col h-full"></div>
+    </aside>
+  </div>
+
+  <!-- MOBILE BET SLIP FAB -->
+  <button id="mobileBetSlipFab" onclick="openMobileBetSlip()" class="lg:hidden fixed bottom-4 right-4 z-30 flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-600 text-white font-extrabold shadow-xl shadow-emerald-900/40 active:scale-95 transition">
+    <span>🎫</span>
+    <span class="text-sm">Bet Slip</span>
+    <span id="mobileSlipCount" class="px-2 py-0.5 rounded-full bg-white text-emerald-700 text-xs font-black">0</span>
+  </button>
+
+  <!-- MOBILE BET SLIP DRAWER -->
+  <div id="mobileBetSlipDrawer" class="lg:hidden fixed inset-0 z-50 hidden">
+    <div onclick="closeMobileBetSlip()" class="absolute inset-0 bg-black/65 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 left-0 right-0 max-h-[90vh] bg-white dark:bg-[#0f1623] rounded-t-3xl border-t border-slate-200 dark:border-[#233148] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-[#233148]">
+        <span class="font-black text-sm">Bet Slip & Booking Code</span>
+        <button onclick="closeMobileBetSlip()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-[#162032]">✕</button>
+      </div>
+      <div id="mobileBetSlipContainer" class="flex-1 overflow-y-auto flex flex-col"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH CENTER / BET BUILDER MODAL ==================== -->
+  <div id="matchModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div onclick="closeMatchModal()" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-[#0f1623] rounded-3xl border border-slate-200 dark:border-[#233148] shadow-2xl flex flex-col overflow-hidden">
+      <div id="matchModalContent" class="flex flex-col h-full overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- ==================== DIGITAL TICKET RECEIPT MODAL ==================== -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeReceiptModal()" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-md bg-white dark:bg-[#0f1623] rounded-3xl border border-slate-200 dark:border-[#233148] shadow-2xl overflow-hidden">
+      <div id="receiptModalContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== M-PESA DARAJA STK PUSH MODAL ==================== -->
+  <div id="mpesaModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div onclick="closeMpesaModal()" class="absolute inset-0 bg-black/70 backdrop-blur-xs"></div>
+    <div class="relative w-full max-w-md bg-white dark:bg-[#0f1623] rounded-3xl border border-slate-200 dark:border-[#233148] shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#43b02a] to-[#217a11] p-5 text-white flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-widest opacity-90">Safaricom Daraja STK Push</div>
+          <h3 id="mpesaModalTitle" class="text-xl font-black mt-0.5">Instant M-Pesa Deposit</h3>
+        </div>
+        <button onclick="closeMpesaModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-5">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 dark:bg-[#162032] p-1 rounded-xl mb-4">
+          <button id="mpesaTabDeposit" onclick="setMpesaMode('deposit')" class="py-2 rounded-lg text-xs font-bold transition">Deposit</button>
+          <button id="mpesaTabWithdraw" onclick="setMpesaMode('withdraw')" class="py-2 rounded-lg text-xs font-bold transition">Withdraw</button>
+        </div>
+
+        <!-- Step 1: Form -->
+        <div id="mpesaStep1">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Safaricom Number</label>
+          <div class="relative mb-3">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">🇰🇪 +254</span>
+            <input id="mpesaPhone" type="tel" value="712345678" maxlength="9" class="w-full pl-20 pr-3 py-2.5 rounded-xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Amount (KES)</label>
+          <input id="mpesaAmount" type="number" min="10" value="1000" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-base font-black focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-2.5" />
+          <div class="grid grid-cols-4 gap-1.5 mb-4">
+            <button onclick="document.getElementById('mpesaAmount').value=100" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-emerald-500">100</button>
+            <button onclick="document.getElementById('mpesaAmount').value=500" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-emerald-500">500</button>
+            <button onclick="document.getElementById('mpesaAmount').value=1000" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-emerald-500">1,000</button>
+            <button onclick="document.getElementById('mpesaAmount').value=5000" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-emerald-500">5,000</button>
+          </div>
+          <button id="mpesaContinueBtn" onclick="mpesaGoToPinStep()" class="w-full py-3 rounded-xl bg-[#43b02a] hover:bg-[#369120] text-white font-extrabold text-sm shadow-lg transition">Send STK Push Prompt</button>
+        </div>
+
+        <!-- Step 2: Simulated STK PIN Prompt -->
+        <div id="mpesaStep2" class="hidden space-y-4">
+          <div class="rounded-2xl bg-slate-900 text-white p-4 border border-emerald-500/40 shadow-inner">
+            <div class="text-[10px] font-bold uppercase text-emerald-400 tracking-widest">SIM Toolkit • M-Pesa</div>
+            <div id="stkPromptText" class="text-xs mt-1.5 leading-relaxed">Do you want to pay <strong>KES 1,000.00</strong> to <strong>BETPULSE KE (290290)</strong>?</div>
+            <input id="mpesaPin" type="password" maxlength="4" placeholder="Enter 4-digit M-Pesa PIN (any)" class="mt-3 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-center text-lg font-black tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openMpesaModal(mpesaMode)" class="py-2.5 rounded-xl bg-slate-200 dark:bg-[#162032] text-xs font-bold">Cancel</button>
+            <button onclick="mpesaConfirmTransaction()" class="py-2.5 rounded-xl bg-[#43b02a] hover:bg-[#369120] text-white text-xs font-extrabold">Confirm PIN</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Processing & Receipt -->
+        <div id="mpesaStep3" class="hidden py-4 text-center space-y-3">
+          <div id="mpesaSpinner" class="w-12 h-12 mx-auto rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin"></div>
+          <div id="mpesaResultIcon" class="hidden text-4xl">✅</div>
+          <div id="mpesaStatusTitle" class="font-black text-base">Waiting for Safaricom Daraja...</div>
+          <div id="mpesaStatusDesc" class="text-xs text-slate-500 dark:text-slate-400">Processing transaction securely...</div>
+          <div id="mpesaReceiptBox" class="hidden rounded-2xl bg-slate-100 dark:bg-[#162032] p-3 text-xs text-left space-y-1 border border-slate-200 dark:border-[#233148]"></div>
+          <button id="mpesaDoneBtn" onclick="closeMpesaModal()" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SPLIT-SCREEN ACACIA BET LOGIN MODAL ==================== -->
+  <div id="authModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+    <div onclick="closeAuthModal()" class="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+      <!-- Close Button -->
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 z-20 w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center text-lg font-bold transition">×</button>
+
+      <!-- Left Blue Panel with Glowing Orbs -->
+      <div class="relative bg-[#1d5bd6] text-white p-8 sm:p-10 flex flex-col justify-center overflow-hidden min-h-[260px]">
+        <!-- Translucent Decorative Orbs -->
+        <div class="absolute -bottom-16 -left-12 w-56 h-56 rounded-full bg-gradient-to-tr from-blue-300/35 to-white/20 blur-sm pointer-events-none"></div>
+        <div class="absolute bottom-6 -right-10 w-44 h-44 rounded-full bg-gradient-to-tl from-blue-200/40 to-white/15 blur-xs pointer-events-none"></div>
+
+        <!-- Brand Mark -->
+        <div class="relative z-10 flex items-center gap-3 mb-10">
+          <div class="w-10 h-10 rounded-xl bg-white text-emerald-700 flex items-center justify-center shadow-md">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 14C7 9.5 11.2 7 16 7C20.8 7 25 9.5 27 14C22.5 13 19.5 13.5 16 14C12.5 13.5 9.5 13 5 14Z" fill="currentColor"/>
+              <path d="M16 14V25M16 19L11.5 14.5M16 19L20.5 14.5M11 25H21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="font-black text-lg tracking-tight">Acacia Bet</span>
+        </div>
+
+        <div class="relative z-10 space-y-3">
+          <h2 class="text-3xl sm:text-4xl font-black tracking-tight">Welcome back</h2>
+          <p class="font-bold text-sm sm:text-base text-blue-50">Your whole game, in one place</p>
+          <p class="text-xs sm:text-sm text-blue-100/90 leading-relaxed max-w-xs">
+            Your live bets, wallet balance, jackpots and receipts stay right where you left them. Sign in and carry on.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right White Form Panel -->
+      <div class="p-8 sm:p-10 bg-white text-slate-900 flex flex-col justify-center">
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-5 text-sm font-black">
+          <button id="authTabLogin" type="button" onclick="setAuthTab('login')" class="py-2 rounded-lg">Login</button>
+          <button id="authTabRegister" type="button" onclick="setAuthTab('register')" class="py-2 rounded-lg">Register</button>
+        </div>
+
+        <form id="authLoginForm" onsubmit="handleAuthLogin(event)" class="space-y-3.5">
+          <input id="loginEmail" type="text" required autocomplete="username" placeholder="Phone number (0712 345 678) or email" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Password" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+          <button id="authLoginBtn" type="submit" class="w-full py-3 rounded-xl bg-[#1d5bd6] hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">Login</button>
+          <button type="button" onclick="showToast('Contact support to reset your password', 'info')" class="text-xs font-semibold text-[#1d5bd6] hover:underline">Forgot Password?</button>
+        </form>
+
+        <form id="authRegisterForm" onsubmit="handleAuthRegister(event)" class="space-y-3.5 hidden">
+          <input id="regPhone" type="tel" required autocomplete="tel" placeholder="Phone number e.g. 0712 345 678" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+          <input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Create password (6+ characters)" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">Date of birth (18+ only)</label>
+            <input id="regDob" type="date" required class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+          </div>
+          <label class="flex items-start gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="regAge" type="checkbox" class="w-4 h-4 mt-0.5 rounded accent-blue-600" />
+            <span>I am 18 or older and I will play responsibly.</span>
+          </label>
+          <button id="authRegisterBtn" type="submit" class="w-full py-3 rounded-xl bg-[#1d5bd6] hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md transition">Create account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HIDDEN ADMIN LOGIN MODAL (Ctrl+Shift+A or 5x Logo Tap) ==================== -->
+  <div id="adminLoginModal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+    <div onclick="closeAdminLoginModal()" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-sm bg-[#0f1623] text-white rounded-3xl border border-amber-500/40 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🛡️</span>
+          <h3 class="font-black text-base text-amber-400">Admin Portal Access</h3>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕</button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <input id="adminName" type="text" required value="Tech Guru Admin" placeholder="Admin Full Name" class="w-full px-3.5 py-2.5 rounded-xl bg-[#162032] border border-[#233148] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <input id="adminEmail" type="email" required value="admin@acaciabet.ke" placeholder="Admin email" class="w-full px-3.5 py-2.5 rounded-xl bg-[#162032] border border-[#233148] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <input id="adminSecretPin" type="password" required placeholder="Admin Password / PIN (default: 1234)" class="w-full px-3.5 py-2.5 rounded-xl bg-[#162032] border border-[#233148] text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
+          Enter Admin Console
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== JACKPOT ENTRY MODAL ==================== -->
+  <div id="jackpotModal" class="fixed inset-0 z-[62] hidden items-center justify-center p-4">
+    <div onclick="closeJackpotModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative w-full max-w-md bg-white dark:bg-[#0f1623] rounded-3xl border border-slate-200 dark:border-[#233148] shadow-2xl overflow-hidden">
+      <div id="jackpotModalHeader" class="p-5 bg-gradient-to-r from-amber-500 to-orange-600 text-white flex items-center justify-between">
+        <div>
+          <div id="jackpotModalSubtitle" class="text-[10px] font-black uppercase tracking-widest opacity-90">17 Games • Jackpot Entry</div>
+          <h3 id="jackpotModalTitle" class="text-xl font-black mt-0.5">Mega Jackpot</h3>
+        </div>
+        <button onclick="closeJackpotModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <form onsubmit="submitJackpotEntry(event)" class="p-5 space-y-4">
+        <div class="p-3 rounded-2xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] flex items-center justify-between text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Prize Pool</span>
+          <span id="jackpotModalPrize" class="font-black text-amber-500">KES 204.5M</span>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Entry Amount / Stake (KES)</label>
+          <input id="jackpotStakeInput" type="number" min="10" value="99" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-base font-black focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <div class="grid grid-cols-4 gap-1.5 mt-2">
+            <button type="button" onclick="document.getElementById('jackpotStakeInput').value=50" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-amber-500">50</button>
+            <button type="button" onclick="document.getElementById('jackpotStakeInput').value=99" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-amber-500">99</button>
+            <button type="button" onclick="document.getElementById('jackpotStakeInput').value=200" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-amber-500">200</button>
+            <button type="button" onclick="document.getElementById('jackpotStakeInput').value=500" class="py-1.5 rounded-lg bg-slate-100 dark:bg-[#162032] border border-slate-200 dark:border-[#233148] text-xs font-bold hover:border-amber-500">500</button>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+          Your wallet balance: <strong id="jackpotWalletBalance" class="text-emerald-600 dark:text-emerald-400">KES 12,500.00</strong>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="closeJackpotModal()" class="py-2.5 rounded-xl bg-slate-200 dark:bg-[#162032] text-xs font-bold">Cancel</button>
+          <button type="submit" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs font-black shadow-lg transition">Save & Place Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 items-center pointer-events-none w-full max-w-sm px-4"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script src="app.js"></script>
+  <script type="module" src="supabase-auth.js"></script>
+  <script src="pwa-register.js" defer></script>
+</body>
+</html>
