@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { id: 'jackpots', label: 'Jackpots', icon: '🏆' },
   { id: 'promos', label: 'Promotions', icon: '🎁' },
   { id: 'mybets', label: 'My Bets', icon: '🎫' },
+  { id: 'results', label: 'Results', icon: '📋' },
   { id: 'analytics', label: 'Analytics', icon: '📊' },
   { id: 'settings', label: 'Settings', icon: '⚙️' }
 ];
@@ -54,6 +55,7 @@ const defaultState = {
   tradeMode: 'demo',
   demoBalance: 100000,
   ledger: [],
+  finalScores: {},
   notifications: [
     { id: 1, text: 'Welcome to Acacia Bet! Live odds synced.', time: 'Just now', read: false }
   ],
@@ -100,7 +102,8 @@ function loadState() {
         adminProfile: { ...defaultState.adminProfile, ...(parsed.adminProfile || {}) },
         oddsAlgo: { ...defaultState.oddsAlgo, ...(parsed.oddsAlgo || {}) },
         betRules: { ...defaultState.betRules, ...(parsed.betRules || {}) },
-        adminLeagues: { ...defaultState.adminLeagues, ...(parsed.adminLeagues || {}) }
+        adminLeagues: { ...defaultState.adminLeagues, ...(parsed.adminLeagues || {}) },
+        finalScores: parsed.finalScores || {}
       };
     }
   } catch (e) {}
@@ -181,7 +184,11 @@ function openTradePosition(symbol, side) {
     stake,
     status: 'Open',
     demo,
-    openedAt: new Date().toLocaleTimeString('en-KE')
+    userName: state.currentUser?.name || 'Guest',
+    userEmail: state.currentUser?.email || 'unknown',
+    ts: Date.now(),
+    openedAt: new Date().toLocaleTimeString('en-KE'),
+    openedAtFull: new Date().toLocaleString('en-KE')
   };
   if (!state.trades) state.trades = [];
   state.trades.unshift(pos);
@@ -214,6 +221,7 @@ function closeTradePosition(tradeId) {
   t.status = 'Closed';
   t.pnl = pnl;
   t.closedAt = new Date().toLocaleTimeString('en-KE');
+  t.closedAtFull = new Date().toLocaleString('en-KE');
   if (t.demo) {
     state.demoBalance = (state.demoBalance ?? DEMO_START_BALANCE) + returnAmt;
   } else {
@@ -913,7 +921,8 @@ function placeBet() {
     userName: state.currentUser?.name || 'Guest',
     userEmail: state.currentUser?.email || 'unknown',
     userRole: state.currentUser?.role || 'user',
-    createdAt: new Date().toLocaleString('en-KE')
+    createdAt: new Date().toLocaleString('en-KE'),
+    ts: Date.now()
   };
   state.myBets.unshift(ticket);
   state.betSlip = [];
@@ -1082,14 +1091,14 @@ function renderMyBets() {
         <div class="p-4 rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-black text-xs text-blue-600 dark:text-blue-400">Ticket #${b.id}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-500">${b.status}</span>
+            ${statusPill(isOpenStatus(b.status) ? 'Open' : b.status)}
           </div>
           <div class="space-y-1 text-xs">
             ${b.picks.map(p => `<div class="flex justify-between"><span>${p.matchName} — <strong>${p.label}</strong></span><span class="font-bold">${p.odds.toFixed(2)}</span></div>`).join('')}
           </div>
           <div class="pt-2 border-t border-slate-200 dark:border-[#233148] flex justify-between text-xs">
             <span>Stake: <strong>${fmt(b.stake)}</strong> • Odds: <strong>${b.totalOdds}</strong></span>
-            <span class="text-emerald-500 font-black">Possible Win: ${fmt(b.possibleWin)}</span>
+            <span class="font-black ${b.status === 'Won' ? 'text-emerald-500' : b.status === 'Lost' ? 'text-red-500' : 'text-amber-500'}">${b.status === 'Won' ? 'Won: ' + fmt(b.payout) : b.status === 'Lost' ? 'Lost: ' + fmt(b.stake) : b.status === 'Void' ? 'Refunded' : 'Possible Win: ' + fmt(b.possibleWin)}</span>
           </div>
         </div>
       `).join('') || `<div class="p-8 text-center rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] text-xs text-slate-500">You haven’t placed any bets yet.</div>`}
@@ -1185,7 +1194,8 @@ function submitJackpotEntry(e) {
     userName: state.currentUser?.name || 'Guest',
     userEmail: state.currentUser?.email || 'unknown',
     userRole: state.currentUser?.role || 'user',
-    createdAt: new Date().toLocaleString('en-KE')
+    createdAt: new Date().toLocaleString('en-KE'),
+    ts: Date.now()
   };
   state.myBets.unshift(ticket);
   addLedger('Jackpot', `${activeJackpot.name} Entry (${ticket.id})`, -stake);
@@ -1898,6 +1908,7 @@ async function fetchLiveData() {
           home: h?.team?.shortDisplayName || 'Home',
           away: a?.team?.shortDisplayName || 'Away',
           isLive,
+          finished: ev.status?.type?.state === 'post',
           minute: ev.status?.displayClock || (isLive ? "45'" : ''),
           time: ev.date ? new Date(ev.date).toLocaleString('en-KE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'TBD',
           dateISO: ev.date ? ev.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -1913,6 +1924,10 @@ async function fetchLiveData() {
     const combined = results.filter(r => r.status === 'fulfilled').flatMap(r => r.value);
     if (combined.length) {
       matches = combined;
+      combined.filter(m => m.finished).forEach(m => {
+        if (!state.finalScores[m.id]) state.finalScores[m.id] = { h: m.scoreH, a: m.scoreA, home: m.home, away: m.away, league: m.league, ts: Date.now() };
+      });
+      settleOpenTickets();
       recalculateAllOdds();
       liveDataStatus = 'live';
       updateHeaderUI();
@@ -1990,6 +2005,284 @@ function renderCalendar() {
 // =========================================================
 // MAIN VIEW ROUTER & LIVE SYNC LOOP
 // =========================================================
+// =========================================================
+// RESULTS: bet history, game results, win / loss (user + admin)
+// =========================================================
+let resultsFilter = { game: 'All', status: 'All', scope: 'mine' };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isOpenStatus = s => String(s || 'Open').startsWith('Open');
+const isAdminUser = () => !!(state.currentUser && state.currentUser.role === 'admin');
+
+function evalPick(marketKey, h, a) {
+  switch (marketKey) {
+    case '1': return h > a;
+    case 'X': return h === a;
+    case '2': return a > h;
+    case '1X': return h >= a;
+    case '12': return h !== a;
+    case 'X2': return a >= h;
+    case 'O2.5': return h + a > 2.5;
+    case 'U2.5': return h + a < 2.5;
+    case 'BTTS-Y': return h > 0 && a > 0;
+    case 'BTTS-N': return !(h > 0 && a > 0);
+    default: {
+      const m = /^CS-(\d+)-(\d+)$/.exec(marketKey || '');
+      return m ? (h === Number(m[1]) && a === Number(m[2])) : null; // unknown market: cannot settle automatically
+    }
+  }
+}
+
+function settleTicket(b, outcome) {
+  if (!isOpenStatus(b.status)) return false;
+  const stake = Number(b.stake) || 0;
+  let payout = 0;
+  if (outcome === 'Won') payout = Number(b.possibleWin) || 0;
+  else if (outcome === 'Void') payout = stake;
+  b.status = outcome;
+  b.payout = payout;
+  b.net = payout - stake;
+  b.settledAt = new Date().toLocaleString('en-KE');
+  b.settledTs = Date.now();
+  if (payout > 0) {
+    state.balanceKES += payout;
+    addLedger(outcome === 'Won' ? 'Win' : 'Refund', `Ticket ${b.id} ${outcome.toLowerCase()}`, payout);
+  }
+  addNotification(outcome === 'Won' ? `🎉 Ticket ${b.id} WON! ${fmt(payout)} added to your wallet` : outcome === 'Lost' ? `Ticket ${b.id} lost` : `Ticket ${b.id} voided, stake refunded`);
+  return true;
+}
+
+// Settles open sportsbook tickets from final scores seen in the live feed.
+function settleOpenTickets() {
+  let changed = false;
+  (state.myBets || []).forEach(b => {
+    if (!isOpenStatus(b.status) || String(b.id).startsWith('JP')) return;
+    let allWon = true, anyLost = false;
+    (b.picks || []).forEach(p => {
+      const fs = (state.finalScores || {})[p.matchId];
+      if (!fs) { allWon = false; return; }
+      const ok = evalPick(p.marketKey, fs.h, fs.a);
+      if (ok === null) { allWon = false; return; }
+      p.result = ok ? 'won' : 'lost';
+      p.finalScore = `${fs.h}-${fs.a}`;
+      if (!ok) { anyLost = true; allWon = false; }
+    });
+    if (anyLost) { settleTicket(b, 'Lost'); changed = true; }
+    else if (allWon && (b.picks || []).length) { settleTicket(b, 'Won'); changed = true; }
+  });
+  if (changed) {
+    saveState();
+    updateHeaderUI();
+    if (activeView === 'results' || activeView === 'mybets') renderMainContent();
+  }
+}
+
+function adminSettle(id, outcome) {
+  if (!isAdminUser()) return showToast('Admin only', 'error');
+  const b = (state.myBets || []).find(x => x.id === id);
+  if (!b) return;
+  if (outcome === 'Won' && String(b.id).startsWith('JP') && !confirm(`Pay jackpot win of ${fmt(b.possibleWin)} to ${b.userName}?`)) return;
+  if (settleTicket(b, outcome)) {
+    saveState(); updateHeaderUI(); renderMainContent();
+    showToast(`Ticket ${id} marked ${outcome}`, 'success');
+  }
+}
+
+function resultRows() {
+  const rows = [];
+  (state.myBets || []).forEach((b, i) => {
+    const open = isOpenStatus(b.status);
+    const stake = Number(b.stake) || 0;
+    const payout = open ? 0 : Number(b.payout) || 0;
+    rows.push({
+      id: b.id, kind: 'ticket', game: String(b.id).startsWith('JP') ? 'Jackpot' : 'Sportsbook',
+      userName: b.userName || 'Player', userEmail: b.userEmail || 'unknown',
+      stake, status: open ? 'Open' : b.status, payout, net: open ? 0 : payout - stake,
+      placed: b.createdAt || '', settled: b.settledAt || '', ts: b.ts || 0, order: i,
+      picks: b.picks || [], odds: b.totalOdds, possibleWin: Number(b.possibleWin) || 0
+    });
+  });
+  (state.trades || []).filter(t => !t.demo).forEach((t, i) => {
+    const open = t.status === 'Open';
+    const pnl = open ? 0 : Number(t.pnl) || 0;
+    rows.push({
+      id: t.id, kind: 'trade', game: 'Trading',
+      userName: t.userName || 'Player', userEmail: t.userEmail || 'unknown',
+      stake: Number(t.stake) || 0, status: open ? 'Open' : pnl > 0 ? 'Won' : pnl < 0 ? 'Lost' : 'Void',
+      payout: open ? 0 : Math.max(0, (Number(t.stake) || 0) + pnl), net: pnl,
+      placed: t.openedAtFull || t.openedAt || '', settled: t.closedAtFull || t.closedAt || '', ts: t.ts || 0, order: 1000 + i,
+      picks: [], tradeLabel: `${t.side} ${t.symbol} @ ${formatMarketPrice(t.entryPrice)}`
+    });
+  });
+  rows.forEach(r => { r.won = Math.max(r.net, 0); r.lost = Math.max(-r.net, 0); });
+  return rows.sort((a, b) => (b.ts - a.ts) || (a.order - b.order));
+}
+
+function setResultsFilter(k, v) { resultsFilter[k] = v; renderMainContent(); }
+
+const statusPill = s => {
+  const cls = s === 'Won' ? 'bg-emerald-500/15 text-emerald-500' : s === 'Lost' ? 'bg-red-500/15 text-red-500' : s === 'Void' ? 'bg-slate-500/20 text-slate-400' : 'bg-amber-500/15 text-amber-500';
+  return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black ${cls}">${s.toUpperCase()}</span>`;
+};
+const money = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`;
+const netCls = n => n > 0 ? 'text-emerald-500' : n < 0 ? 'text-red-500' : 'text-slate-500';
+
+function filterChips(key, options) {
+  return options.map(o => `<button onclick="setResultsFilter('${key}','${o}')" class="px-3 py-1.5 rounded-lg text-[11px] font-black transition ${resultsFilter[key] === o ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-[#162032] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1d2b42]'}">${o}</button>`).join('');
+}
+
+function recentGameResultsHTML() {
+  const list = Object.entries(state.finalScores || {}).map(([id, f]) => ({ id, ...f })).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 12);
+  return `
+    <div class="p-4 rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] space-y-2">
+      <div class="font-black text-sm">⚽ Game Results (final scores)</div>
+      ${list.map(f => `
+        <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 dark:border-[#162032] last:border-0">
+          <div><strong>${esc(f.home)}</strong> vs <strong>${esc(f.away)}</strong><div class="text-[10px] text-slate-500">${esc(f.league || '')}</div></div>
+          <div class="font-black text-base tabular-nums">${f.h} - ${f.a}</div>
+        </div>`).join('') || `<div class="text-xs text-slate-500 py-3 text-center">No finished games recorded yet. Final scores appear here after matches end and the live feed syncs.</div>`}
+    </div>`;
+}
+
+function betCardHTML(r, adminControls) {
+  return `
+    <div class="p-4 rounded-2xl bg-white dark:bg-[#0f1623] border ${r.status === 'Won' ? 'border-emerald-500/40' : r.status === 'Lost' ? 'border-red-500/30' : 'border-slate-200 dark:border-[#233148]'} space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs"><span class="font-black text-blue-600 dark:text-blue-400">${r.game} • #${esc(r.id)}</span>
+          ${adminControls ? `<span class="ml-1.5 font-bold">${esc(r.userName)}</span> <span class="text-[10px] text-slate-500">(${esc(r.userEmail)})</span>` : ''}</div>
+        ${statusPill(r.status)}
+      </div>
+      ${r.kind === 'trade' ? `<div class="text-xs font-bold">${esc(r.tradeLabel)}</div>` : `
+      <div class="space-y-1 text-xs">
+        ${r.picks.map(p => `<div class="flex justify-between gap-2"><span>${esc(p.matchName)} — <strong>${esc(p.label)}</strong>${p.finalScore ? ` <span class="text-slate-500">(FT ${esc(p.finalScore)})</span>` : ''}</span>
+          <span class="font-bold shrink-0">${p.result === 'won' ? '✅' : p.result === 'lost' ? '❌' : '⏳'} ${Number(p.odds).toFixed(2)}</span></div>`).join('')}
+      </div>`}
+      <div class="pt-2 border-t border-slate-200 dark:border-[#233148] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+        <div><div class="text-[10px] text-slate-500">Stake</div><div class="font-black tabular-nums">${fmt(r.stake)}</div></div>
+        <div><div class="text-[10px] text-slate-500">${r.status === 'Open' ? 'Possible Win' : 'Payout'}</div><div class="font-black tabular-nums">${fmt(r.status === 'Open' ? r.possibleWin || 0 : r.payout)}</div></div>
+        <div><div class="text-[10px] text-slate-500">${r.net < 0 ? 'Amount Lost' : 'Amount Won'}</div><div class="font-black tabular-nums ${netCls(r.net)}">${r.status === 'Open' ? '—' : money(r.net)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Placed${r.settled ? ' / Settled' : ''}</div><div class="font-bold text-[10px] leading-tight">${esc(r.placed)}${r.settled ? `<br>${esc(r.settled)}` : ''}</div></div>
+      </div>
+      ${adminControls && r.status === 'Open' && r.kind === 'ticket' ? `
+        <div class="flex gap-2 pt-1">
+          <button onclick="adminSettle('${r.id}','Won')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black">Mark Won</button>
+          <button onclick="adminSettle('${r.id}','Lost')" class="px-3 py-1 rounded-lg bg-red-600 text-white text-[11px] font-black">Mark Lost</button>
+          <button onclick="adminSettle('${r.id}','Void')" class="px-3 py-1 rounded-lg bg-slate-600 text-white text-[11px] font-black">Void / Refund</button>
+        </div>` : ''}
+    </div>`;
+}
+
+function renderResults() {
+  if (!state.currentUser) {
+    return `
+      <div class="p-10 text-center rounded-3xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] space-y-3">
+        <div class="text-4xl">📋</div><h2 class="font-black text-lg">Login Required</h2>
+        <p class="text-xs text-slate-500 max-w-sm mx-auto">Sign in to see your bet history, wins and losses.</p>
+        <button onclick="openAuthModal()" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs">Login to Acacia Bet</button>
+      </div>`;
+  }
+  const admin = isAdminUser();
+  const viewAll = admin && resultsFilter.scope === 'all';
+  let rows = resultRows();
+  if (!viewAll) rows = rows.filter(r => r.userEmail === state.currentUser.email || (!admin && r.userName === state.currentUser.name));
+  const scoped = rows;
+  rows = rows.filter(r => (resultsFilter.game === 'All' || r.game === resultsFilter.game) && (resultsFilter.status === 'All' || r.status === resultsFilter.status));
+
+  const settled = scoped.filter(r => r.status !== 'Open');
+  const sum = k => scoped.reduce((a, r) => a + r[k], 0);
+  const totStake = scoped.reduce((a, r) => a + r.stake, 0);
+  const totWon = sum('won'), totLost = sum('lost'), net = totWon - totLost;
+  const card = (label, val, cls = '') => `<div class="p-3 rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148]"><div class="text-[10px] font-bold uppercase text-slate-500">${label}</div><div class="font-black text-base tabular-nums ${cls}">${val}</div></div>`;
+
+  let adminBlock = '';
+  if (viewAll) {
+    const by = {};
+    scoped.forEach(r => {
+      const k = r.userEmail;
+      const u = by[k] || (by[k] = { name: r.userName, email: k, bets: 0, won: 0, lost: 0, open: 0, staked: 0, amtWon: 0, amtLost: 0 });
+      u.bets++; u.staked += r.stake;
+      if (r.status === 'Won') u.won++; else if (r.status === 'Lost') u.lost++; else if (r.status === 'Open') u.open++;
+      u.amtWon += r.won; u.amtLost += r.lost;
+    });
+    const users = Object.values(by).sort((a, b) => b.staked - a.staked);
+    const houseNet = -net; // what bettors lose, the house gains
+    adminBlock = `
+      <div class="p-4 rounded-2xl bg-white dark:bg-[#0f1623] border border-amber-500/40 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div><div class="text-[10px] font-black uppercase tracking-widest text-amber-500">Admin • All Bettors</div><h3 class="font-black text-base">Win / Loss by Bettor</h3></div>
+          <button onclick="exportResultsCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-black">⬇ Export CSV</button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${card('Total Bets', scoped.length)}
+          ${card('Total Staked', fmt(totStake))}
+          ${card('Total Won by Bettors', fmt(totWon), 'text-emerald-500')}
+          ${card('Total Lost by Bettors', fmt(totLost), 'text-red-500')}
+        </div>
+        <div class="p-3 rounded-xl ${houseNet >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'} text-xs font-black">House result (settled bets): <span class="${netCls(houseNet)}">${money(houseNet)}</span></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead><tr class="border-b border-slate-200 dark:border-[#233148] text-slate-500">
+              <th class="py-2 pr-3">Bettor</th><th class="py-2 pr-3">Bets</th><th class="py-2 pr-3">W / L / Open</th><th class="py-2 pr-3">Staked</th><th class="py-2 pr-3">Amount Won</th><th class="py-2 pr-3">Amount Lost</th><th class="py-2">Net</th>
+            </tr></thead>
+            <tbody>${users.map(u => `
+              <tr class="border-b border-slate-100 dark:border-[#162032]">
+                <td class="py-2 pr-3"><div class="font-bold">${esc(u.name)}</div><div class="text-[10px] text-slate-500">${esc(u.email)}</div></td>
+                <td class="py-2 pr-3 font-bold">${u.bets}</td>
+                <td class="py-2 pr-3">${u.won} / ${u.lost} / ${u.open}</td>
+                <td class="py-2 pr-3 font-bold tabular-nums">${fmt(u.staked)}</td>
+                <td class="py-2 pr-3 font-black text-emerald-500 tabular-nums">${fmt(u.amtWon)}</td>
+                <td class="py-2 pr-3 font-black text-red-500 tabular-nums">${fmt(u.amtLost)}</td>
+                <td class="py-2 font-black tabular-nums ${netCls(u.amtWon - u.amtLost)}">${money(u.amtWon - u.amtLost)}</td>
+              </tr>`).join('') || `<tr><td colspan="7" class="py-4 text-center text-slate-500">No bets yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-black text-lg">📋 ${viewAll ? 'All Results (Admin)' : 'My Results & Bet History'}</h2>
+        ${admin ? `<div class="flex gap-1">${['mine', 'all'].map(s => `<button onclick="setResultsFilter('scope','${s}')" class="px-3 py-1.5 rounded-lg text-[11px] font-black ${resultsFilter.scope === s ? 'bg-amber-500 text-slate-900' : 'bg-slate-100 dark:bg-[#162032]'}">${s === 'all' ? 'All bettors' : 'My bets'}</button>`).join('')}</div>` : ''}
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${card('Bets Placed', scoped.length)}
+        ${card('Won / Lost', `${scoped.filter(r => r.status === 'Won').length} / ${scoped.filter(r => r.status === 'Lost').length}`)}
+        ${card('Total Won', fmt(totWon), 'text-emerald-500')}
+        ${card('Total Lost', fmt(totLost), 'text-red-500')}
+      </div>
+      <div class="p-3 rounded-xl bg-slate-100 dark:bg-[#162032] text-xs font-black flex justify-between"><span>Net result (${settled.length} settled)</span><span class="${netCls(net)}">${money(net)}</span></div>
+
+      ${adminBlock}
+
+      <div class="flex flex-wrap gap-1.5">
+        ${filterChips('game', ['All', 'Sportsbook', 'Jackpot', 'Trading'])}
+        <span class="w-px bg-slate-300 dark:bg-[#233148] mx-1"></span>
+        ${filterChips('status', ['All', 'Open', 'Won', 'Lost', 'Void'])}
+      </div>
+
+      <div class="space-y-3">
+        ${rows.map(r => betCardHTML(r, viewAll)).join('') || `<div class="p-8 text-center rounded-2xl bg-white dark:bg-[#0f1623] border border-slate-200 dark:border-[#233148] text-xs text-slate-500">No bets match this filter yet.</div>`}
+      </div>
+
+      ${recentGameResultsHTML()}
+    </div>`;
+}
+
+function exportResultsCSV() {
+  if (!isAdminUser()) return;
+  const head = ['Date placed', 'Date settled', 'Bettor', 'Phone/Email', 'Game', 'Ticket', 'Stake', 'Status', 'Payout', 'Amount won', 'Amount lost'];
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [head.join(',')].concat(resultRows().map(r => [r.placed, r.settled, r.userName, r.userEmail, r.game, r.id, r.stake, r.status, r.payout, r.won, r.lost].map(q).join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `acacia-bet-results-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function renderMainContent() {
   const c = document.getElementById('mainContent');
   if (activeView === 'sportsbook') c.innerHTML = renderSportsbook(false);
@@ -2000,6 +2293,7 @@ function renderMainContent() {
   else if (activeView === 'jackpots') c.innerHTML = renderJackpots();
   else if (activeView === 'promos') c.innerHTML = renderPromotions();
   else if (activeView === 'mybets') c.innerHTML = renderMyBets();
+  else if (activeView === 'results') c.innerHTML = renderResults();
   else if (activeView === 'analytics') { c.innerHTML = renderAnalytics(); setTimeout(renderAnalyticsCharts, 40); }
   else if (activeView === 'settings') c.innerHTML = renderSettings();
 }
@@ -2019,6 +2313,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHeaderUI();
   renderBetSlip();
   renderMainContent();
+  settleOpenTickets();
   fetchLiveFX();
   fetchLiveData();
   startLiveLoop();
