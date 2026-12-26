@@ -70,8 +70,32 @@ window.AcaciaAuth = {
       return data.session; // null means "account created, now log in"
     } catch (e) { throw new Error(friendlyError(e, true)); }
   },
-  async logout() { await supabase.auth.signOut(); }
+  async logout() {
+    if (!(await window.AcaciaSync.signOut())) return;
+    await supabase.auth.signOut();
+    location.reload();
+    await new Promise(() => {});   // nothing else runs before the reload
+  }
 };
 
 supabase.auth.onAuthStateChange((_event, session) => applySession(session));
 supabase.auth.getSession().then(({ data }) => applySession(data.session));
+
+/* ---- per-user sync (no wallet balances) ---- */
+const SYNCED = ['currency','theme','font','fontSize','sfx','dailyLimitKES','todayStakedKES','betSlip','stake','myBets','trades','tradeMode','demoBalance','notifications'];
+const BET_KEY = "acacia_bet_state_v3";
+const stored = () => { try { return JSON.parse(localStorage.getItem(BET_KEY) || "{}"); } catch (e) { return {}; } };
+const put = change => { const s = stored(); change(s); localStorage.setItem(BET_KEY, JSON.stringify(s)); if (window.state) change(window.state); };
+window.AcaciaSync.init({
+  app: "bet",
+  read: () => { const s = stored(), o = {}; SYNCED.forEach(k => { if (k in s) o[k] = s[k]; }); return o; },
+  write: d => put(s => SYNCED.forEach(k => { if (k in d) s[k] = d[k]; })),
+  clear: () => {
+    const s = stored(); SYNCED.forEach(k => { delete s[k]; });
+    localStorage.setItem(BET_KEY, JSON.stringify(s));
+    window.saveState = () => {};   // the page reloads next; don't let the old user's data be written back
+  }
+});
+const freshToken = async () => (await supabase.auth.getSession()).data.session?.access_token;
+const startSync = s => { if (s) setTimeout(() => window.AcaciaSync.start(s.user.id, freshToken), 0); };
+supabase.auth.onAuthStateChange((_e, s) => startSync(s));

@@ -1,5 +1,5 @@
-const CACHE = 'acacia-bet-shell-v1';
-const SHELL = ['./', './index.html', './styles.css', './app.js', './supabase-config.js', './supabase-auth.js',
+const CACHE = 'acacia-bet-shell-v2';
+const SHELL = ['./', './index.html', './styles.css', './app.js', './acacia-sync.js', './supabase-config.js', './supabase-auth.js',
   './pwa-register.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 // third-party libraries cached after first load so the app still looks right offline
 const CDN = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'esm.sh'];
